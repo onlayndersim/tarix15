@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="az"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gündə 15 dəqiqə Tarix</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--n:#0E1A3A;--c:#F7F3EA;--g:#F5B93B}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;background:var(--c);color:var(--n)}
+header{background:var(--n);color:#fff;padding:18px 16px}header b{font-size:20px;font-weight:800}header small{display:block;color:var(--g)}
+main{max-width:640px;margin:auto;padding:14px 16px 90px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0001}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:14px 0 6px}
+input,select,textarea,button{font:inherit;width:100%;padding:11px;border:1px solid #cfc8b8;border-radius:10px;margin:4px 0;background:#fff;color:var(--n)}
+button{background:var(--n);color:#fff;border:0;font-weight:600;cursor:pointer}button.g{background:var(--g);color:var(--n)}button.l{background:#eee8da;color:var(--n)}
+label.ck{display:flex;gap:10px;align-items:center;padding:8px 0}label.ck input{width:22px;height:22px;margin:0;flex:none}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}
+nav button{background:none;color:var(--n);border-radius:0;margin:0;font-size:12px;padding:14px 2px}nav button.on{border-top:3px solid var(--g);font-weight:800}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px}
+.opt{text-align:left}.ok{background:#d8f3dc!important}.no{background:#fde2e2!important}
+table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px solid #eee}tr.me{background:#fff1cf;font-weight:800}
+.row{display:flex;gap:8px}.mut{color:#666;font-size:14px}a{color:var(--n)}a.btn{display:block;text-align:center;background:var(--g);border-radius:10px;padding:12px;margin:8px 0;font-weight:800;text-decoration:none}
+</style></head><body>
+<header><b>Gündə 15 dəqiqə Tarix</b><small>Sərvər Rüstəmov · @server.rustamov</small></header>
+<main id="app">Yüklənir…</main><nav id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="lessons.js"></script>
+<script>
+const START='2027-01-01',END='2027-03-07',C=window.CONFIG||{};
+const demo=!C.SUPABASE_URL;
+const sb=demo?null:supabase.createClient(C.SUPABASE_URL,C.SUPABASE_KEY);
+const app=document.getElementById('app'),nav=document.getElementById('nav');
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baku'}).format(new Date());
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmt=d=>d.split('-').reverse().join('.');
+const url=u=>/^https?:\/\//i.test(u||'')?u:'';
+const $=id=>document.getElementById(id);
+let me=null,tab='day',cur=today()<START?START:today()>END?END:today();
+const dates=[];for(let t=Date.parse(START);t<=Date.parse(END);t+=864e5)dates.push(new Date(t).toISOString().slice(0,10));
+const typeOf=d=>d===END?'İmtahan günü':['Sınaq','Dərs','Dərs','Dərs','Dərs','Dərs','Ümumiləşdirmə'][new Date(d+'T00:00Z').getUTCDay()];
+const WD=['Bazar','Bazar ertəsi','Çərşənbə axşamı','Çərşənbə','Cümə axşamı','Cümə','Şənbə'];
+const wd=d=>new Date(d+'T00:00Z').getUTCDay();
+const lesson=t=>[['video','Video izahı izlədim'],['review','Təkrarı etdim'],['task',t]];
+const PLAN=[[['topic','Mövzu sınağı'],['general','Ümumi sınaq'],['report','Həftəlik hesabata baxdım']],
+ lesson('Xəritə sualı'),lesson('Qəbul sualı'),lesson('Çətin sual'),lesson('Situasiya sualı'),lesson('Qəbul sualı'),
+ [['video','Ümumiləşdirmə dərsini izlədim'],['task','Test dərsi']]];
+const plan=d=>d===END?[['general','Buraxılış imtahanı']]:PLAN[wd(d)];
+// telefonda saxlanan məlumat (sınaq rejimi)
+const load=()=>{try{return JSON.parse(localStorage.t15||'{}')}catch(e){return{}}};
+const save=o=>{try{localStorage.t15=JSON.stringify(o);return true}catch(e){alert('Telefon yaddaşa yazmağa icazə vermir');return false}};
+const must=r=>{if(r.error){alert('Xəta: '+r.error.message);throw r.error}return r.data};
+function youtube(u){const m=String(u||'').match(/(?:youtu\.be\/|v=|shorts\/|live\/|embed\/)([\w-]{11})/);
+ return m?`<iframe src="https://www.youtube.com/embed/${m[1]}" allowfullscreen allow="fullscreen; encrypted-media; picture-in-picture"></iframe>`:''}
+
+async function start(){
+ if(!demo){const s=must(await sb.auth.getSession()).session;
+  me=s?must(await sb.from('profiles').select('*').eq('id',s.user.id).single()):null;
+  if(!me)return auth();
+  if(!me.approved&&me.role!=='teacher'){nav.innerHTML='';app.innerHTML=`<div class="card"><h2>Təsdiq gözlənilir</h2><p>Müəllim qeydiyyatınızı təsdiqləyən kimi dərslər açılacaq.</p><a href="https://wa.me/994777612345?text=${encodeURIComponent('Salam, saytda qeydiyyatdan keçdim. Ləqəbim: '+me.nickname)}">WhatsApp ilə yazın</a><button onclick="start()">Yoxla</button><button class="l" onclick="out()">Çıxış</button></div>`;return}}
+ go(tab)}
+function go(t){tab=t;const tabs=[['day','Dərs'],['cal','Təqvim'],['board','Reytinq'],['me','İnkişafım']];
+ if(me?.role==='teacher')tabs.push(['teach','Müəllim']);
+ nav.innerHTML=tabs.map(([k,n])=>`<button class="${k===t?'on':''}" onclick="go('${k}')">${n}</button>`).join('');
+ ({day,cal,board,me:stats,teach})[t]()}
+function auth(){nav.innerHTML='';app.innerHTML=`<div class="card"><h2>Giriş</h2><input id="em" type="email" placeholder="E-poçt"><input id="pw" type="password" placeholder="Şifrə (ən azı 6 simvol)"><button onclick="login()">Daxil ol</button></div>
+<div class="card"><h2>Qeydiyyat</h2><input id="nk" maxlength="20" placeholder="Ləqəb (reytinqdə görünəcək)"><input id="fn" placeholder="Ad, soyad (yalnız müəllim görür)"><input id="em2" type="email" placeholder="E-poçt"><input id="pw2" type="password" placeholder="Şifrə"><label class="ck"><input id="ok" type="checkbox">Valideynimin razılığı var</label><button class="g" onclick="signup()">Qoşul</button></div>`}
+async function login(){must(await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value}));start()}
+async function signup(){if(!$('ok').checked||!$('nk').value.trim())return alert('Ləqəb yazın və razılığı işarələyin');
+ must(await sb.auth.signUp({email:$('em2').value.trim(),password:$('pw2').value,options:{data:{nickname:$('nk').value.trim(),full_name:$('fn').value.trim()}}}));start()}
+async function out(){await sb.auth.signOut();me=null;tab='day';start()}
+
+async function day(){
+ const d=cur;let L={},qs=[],done={},note={},ans={};
+ if(demo){const x=load()[d]||{};done=x.done||{};note=x;L=(window.LESSONS||{})[d]||{}}
+ else{L=must(await sb.from('days').select('*').eq('day',d).maybeSingle())||{};
+  qs=must(await sb.from('questions').select('id,kind,body,a,b,c,d,e').eq('day',d).order('id'));
+  must(await sb.from('progress').select('item').eq('day',d).eq('user_id',me.id)).forEach(p=>done[p.item]=true);
+  note=must(await sb.from('notes').select('*').eq('day',d).eq('user_id',me.id).maybeSingle())||{};
+  if(qs.length)must(await sb.from('answers').select('*').eq('user_id',me.id).in('question_id',qs.map(q=>q.id))).forEach(a=>ans[a.question_id]=a)}
+ if(d!==cur||tab!=='day')return;
+ const i=dates.indexOf(d),future=d>today();
+ let h=`<div class="row"><button class="l" ${i?'':'disabled'} onclick="pick('${dates[i-1]}')">‹ Əvvəlki</button><button class="l" ${i<dates.length-1?'':'disabled'} onclick="pick('${dates[i+1]}')">Növbəti ›</button></div>
+ <div class="card"><h2>${i+1}-ci gün · ${fmt(d)}</h2><div class="mut">${WD[wd(d)]} · ${esc(L.type||typeOf(d))}</div><h3>${esc(L.title||'')}</h3>`;
+ if(future){app.innerHTML=h+'<p>Bu gün hələ açılmayıb.</p></div>';return}
+ if(url(L.video_url))h+=youtube(L.video_url)+`<a class="btn" href="${esc(L.video_url)}" target="_blank" rel="noopener">▶ Videonu izlə</a>`;
+ else h+='<p class="mut">Bu günün video linki hələ əlavə edilməyib.</p>';
+ if(L.pdf_url)h+=`<button class="l" onclick="pdf('${encodeURIComponent(L.pdf_url)}')">PDF-i aç</button>`;
+ if(L.task)h+=`<h3>5 dəqiqəlik təkrar</h3><p style="white-space:pre-wrap">${esc(L.task)}</p>`;
+ h+='</div><div class="card"><h2>Checklist</h2>';
+ h+=plan(d).map(([k,n])=>`<label class="ck"><input type="checkbox" ${done[k]?'checked':''} ${!demo&&done[k]?'disabled':''} onchange="mark('${k}',this)">${n}</label>`).join('')+'</div>';
+ qs.forEach(q=>{const a=ans[q.id];h+=`<div class="card" id="q${q.id}"><div class="mut">${esc(q.kind)}</div><p style="white-space:pre-wrap">${esc(q.body)}</p>`+['A','B','C','D','E'].filter(k=>q[k.toLowerCase()]).map(k=>`<button class="l opt ${a&&a.choice===k?(a.is_correct?'ok':'no'):''}" data-k="${k}" ${a?'disabled':''} onclick="reply(${q.id},'${k}')">${k}) ${esc(q[k.toLowerCase()])}</button>`).join('')+`<p class="mut">${a?(a.is_correct?'Düzgündür':'Səhvdir'):''}</p></div>`});
+ h+=`<div class="card"><h2>Qeydlərim</h2><textarea id="nt" rows="4" placeholder="Yadda saxlamaq istədiklərim…">${esc(note.body)}</textarea><h3>Bu gün işlədiyim əlavə testlər</h3><div class="row"><input id="tt" type="number" min="0" max="500" placeholder="Sayı" value="${note.total??''}"><input id="tc" type="number" min="0" max="500" placeholder="Düzgün" value="${note.correct??''}"></div><button class="g" onclick="keep(this)">Yadda saxla</button></div>`;
+ if(demo)h+='<p class="mut">Sınaq rejimi: qeydlər yalnız bu telefonda saxlanır.</p>';
+ app.innerHTML=h}
+function pick(d){cur=d;go('day');scrollTo(0,0)}
+async function pdf(u){u=decodeURIComponent(u);if(u.startsWith('file:')){u=must(await sb.storage.from('pdfs').createSignedUrl(u.slice(5),3600)).signedUrl}if(url(u))location.href=u}
+async function mark(k,el){if(demo){const o=load(),x=o[cur]||={};(x.done||={})[k]=el.checked;save(o);return}
+ const r=await sb.from('progress').insert({user_id:me.id,day:cur,item:k});if(r.error){el.checked=false;must(r)}el.disabled=true}
+async function reply(id,k){const r=must(await sb.rpc('answer',{qid:id,pick:k}));
+ const card=$('q'+id);card.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.k===r.correct)b.classList.add('ok');else if(b.dataset.k===r.choice)b.classList.add('no')});
+ card.querySelector('p.mut').textContent=(r.ok?'Düzgündür. ':'Səhvdir. Düzgün cavab: '+r.correct+'. ')+(r.explanation||'')}
+async function keep(btn){const total=$('tt').value===''?null:+$('tt').value,correct=$('tc').value===''?null:+$('tc').value,body=$('nt').value;
+ if([total,correct].some(n=>n!==null&&(!Number.isInteger(n)||n<0||n>500))||(correct!==null&&(total===null||correct>total)))return alert('Test saylarını yoxlayın');
+ if(demo){const o=load();o[cur]={...o[cur],body,total,correct};if(!save(o))return}
+ else must(await sb.from('notes').upsert({user_id:me.id,day:cur,body,total,correct}));
+ btn.textContent='Saxlanıldı ✓'}
+function cal(){app.innerHTML='<div class="card"><h2>Təqvim</h2>'+dates.map((d,i)=>`<button class="${d===today()?'g':'l'} opt" ${d>today()?'disabled style="opacity:.45"':''} onclick="pick('${d}')">${i+1}. ${fmt(d)} · ${WD[wd(d)]}<br><small>${plan(d).at(-1)[1]}</small></button>`).join('')+'</div>'}
+async function board(p='week'){
+ if(demo){app.innerHTML='<div class="card"><h2>Reytinq</h2><p>Ortaq reytinq üçün Supabase qoşulmalıdır (bələdçinin 2-ci hissəsi).</p></div>';return}
+ const r=must(await sb.rpc('leaderboard',{period:p}));if(tab!=='board')return;
+ app.innerHTML=`<div class="row">${[['day','Bugün'],['week','Həftə'],['all','Ümumi']].map(([k,n])=>`<button class="${k===p?'g':'l'}" onclick="board('${k}')">${n}</button>`).join('')}</div><div class="card"><table>${r.map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}</td><td>${esc(x.nickname)}</td><td>${+x.points} xal</td></tr>`).join('')||'<tr><td>Hələ nəticə yoxdur</td></tr>'}</table></div>`}
+async function stats(){let v=0,r=0,t=0,c=0,a=0,ok=0;
+ if(demo)Object.values(load()).forEach(x=>{v+=x.done?.video?1:0;r+=x.done?.review?1:0;t+=x.total||0;c+=x.correct||0});
+ else{const p=must(await sb.from('progress').select('item').eq('user_id',me.id));v=p.filter(x=>x.item==='video').length;r=p.filter(x=>x.item==='review').length;
+  must(await sb.from('notes').select('total,correct').eq('user_id',me.id)).forEach(x=>{t+=x.total||0;c+=x.correct||0});
+  const an=must(await sb.from('answers').select('is_correct').eq('user_id',me.id));a=an.length;ok=an.filter(x=>x.is_correct).length}
+ if(tab!=='me')return;
+ app.innerHTML=`<div class="card"><h2>İnkişafım</h2><table><tr><td>İzlənən video</td><td>${v}</td></tr><tr><td>Edilən təkrar</td><td>${r}</td></tr>${demo?'':`<tr><td>Sayt sualları (düzgün / cəmi)</td><td>${ok} / ${a}</td></tr>`}<tr><td>Əlavə testlər (düzgün / cəmi)</td><td>${c} / ${t}</td></tr></table>${demo?'':'<button class="l" onclick="out()">Çıxış</button>'}</div>`}
+
+/* ---- müəllim ---- */
+async function teach(){
+ const w=must(await sb.from('profiles').select('*').eq('approved',false).neq('role','teacher'));
+ const inp=(id,p)=>`<input id="${id}" placeholder="${p}">`;
+ app.innerHTML=`<div class="card"><h2>Təsdiq gözləyənlər (${w.length})</h2>${w.map(x=>`<div class="row"><span style="flex:1">${esc(x.full_name)} · ${esc(x.nickname)}</span><button class="g" style="width:auto" onclick="approve('${x.id}')">Təsdiqlə</button></div>`).join('')}</div>
+ <div class="card"><h2>Excel ilə toplu yükləmə</h2><input type="file" accept=".xlsx" onchange="importX(this)"></div>
+ <div class="card"><h2>Gün əlavə et / dəyiş</h2><input id="fd" type="date" min="${START}" max="${END}" value="${cur}" onchange="fill()">${inp('ft','Mövzu')}${inp('fv','Video linki')}${inp('fp','PDF linki')}<label class="mut">və ya PDF faylı<input id="ff" type="file" accept=".pdf"></label><textarea id="fk" rows="3" placeholder="Təkrar tapşırığı"></textarea><label class="ck"><input id="fy" type="checkbox">Yayımda</label><button class="g" onclick="saveDay()">Yadda saxla</button></div>
+ <div class="card"><h2>Sual əlavə et (yuxarıdakı günə)</h2><select id="qk"><option>Xəritə sualı</option><option>Situasiya sualı</option><option>Çətin sual</option><option>Qəbul sualı</option><option>Ümumi sınaq</option><option>Mövzu sınağı</option></select><textarea id="qb" rows="3" placeholder="Sual"></textarea>${['A','B','C','D','E'].map(k=>inp('q'+k,k+' variantı')).join('')}<select id="qc"><option value="">Düzgün cavab</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>${inp('qe','İzah')}<button class="g" onclick="saveQ()">Sualı əlavə et</button></div>`;
+ fill()}
+async function fill(){const x=must(await sb.from('days').select('*').eq('day',$('fd').value).maybeSingle())||{};
+ cur=$('fd').value;$('ft').value=x.title||'';$('fv').value=x.video_url||'';$('fp').value=x.pdf_url||'';$('fk').value=x.task||'';$('fy').checked=!!x.published}
+async function approve(id){must(await sb.from('profiles').update({approved:true}).eq('id',id));teach()}
+async function saveDay(){const d=$('fd').value;if(!d)return alert('Tarix seçin');let p=$('fp').value.trim();const f=$('ff').files[0];
+ if(f){const n=d+'-'+Date.now()+'.pdf';must(await sb.storage.from('pdfs').upload(n,f,{contentType:'application/pdf'}));p='file:'+n}
+ must(await sb.from('days').upsert({day:d,type:typeOf(d),title:$('ft').value,video_url:$('fv').value.trim(),pdf_url:p,task:$('fk').value,published:$('fy').checked}));
+ $('fp').value=p;$('ff').value='';alert('Saxlanıldı')}
+async function addQ(d,k,b,o,c,e){must(await sb.rpc('save_question',{d,k,t:b,va:o[0],vb:o[1],vc:o[2],vd:o[3],ve:o[4],cor:c,ex:e}))}
+async function saveQ(){const d=$('fd').value,b=$('qb').value.trim(),c=$('qc').value;if(!b||!c||!$('q'+c).value)return alert('Sualı, variantları və düzgün cavabı yazın');
+ if(!must(await sb.from('days').select('day').eq('day',d).maybeSingle()))return alert('Əvvəlcə günü yadda saxlayın');
+ await addQ(d,$('qk').value,b,['A','B','C','D','E'].map(k=>$('q'+k).value),c,$('qe').value);
+ ['qb','qA','qB','qC','qD','qE','qc','qe'].forEach(i=>$(i).value='');alert('Sual əlavə edildi')}
+async function importX(el){
+ if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+ const wb=XLSX.read(await el.files[0].arrayBuffer());
+ const rows=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''}):[];
+ const iso=v=>{if(typeof v==='number')return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);const s=String(v).trim(),m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:s};
+ const D=rows('Gunler').map(x=>({day:iso(x['Tarix']),type:x['Növ'],title:x['Mövzu'],video_url:String(x['Video linki']).trim(),pdf_url:String(x['PDF linki']).trim(),task:x['Təkrar tapşırığı'],published:[true,'TRUE','true',1].includes(x['Yayımda'])}))
+  .filter(x=>dates.includes(x.day));
+ const Q=rows('Suallar').filter(x=>x['Sual']);
+ const bad=Q.map((x,i)=>dates.includes(iso(x['Tarix']))&&/^[A-E]$/i.test(String(x['Düzgün']).trim())?0:i+2).filter(Boolean);
+ if(bad.length){el.value='';return alert('"Suallar" vərəqində səhv sətirlər: '+bad.join(', '))}
+ if(!D.length){el.value='';return alert('"Gunler" vərəqində tarix tapılmadı')}
+ if(!confirm(`${D.length} gün və ${Q.length} sual yüklənsin?`)){el.value='';return}
+ // fayldakı boş xana saytdakı məlumatı silməsin
+ const old=Object.fromEntries(must(await sb.from('days').select('*')).map(x=>[x.day,x]));
+ D.forEach(x=>{const o=old[x.day];if(o){for(const k of ['title','video_url','pdf_url','task'])x[k]||=o[k];x.published||=o.published}});
+ must(await sb.from('days').upsert(D));
+ for(const x of Q)await addQ(iso(x['Tarix']),x['Sual növü'],String(x['Sual']),['A','B','C','D','E'].map(k=>String(x[k])),String(x['Düzgün']).trim(),String(x['İzah']));
+ el.value='';alert('Yükləndi')}
+start().catch(e=>{app.textContent='Xəta: '+e.message});
+</script></body></html>
