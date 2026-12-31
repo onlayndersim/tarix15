@@ -1,3 +1,0 @@
-// Supabase açarlarını bura yazın (bələdçiyə baxın). Boş qalsa sayt "sınaq rejimi"ndə işləyir.
-// Yalnız "anon / publishable" açarı yazın. "service_role / secret" açarını HEÇ VAXT yazmayın.
-window.CONFIG = { SUPABASE_URL: "", SUPABASE_KEY: "" };
