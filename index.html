@@ -63,9 +63,9 @@ function go(t){tab=t;const tabs=[['day','Dərs'],['cal','Təqvim'],['board','Rey
  nav.innerHTML=tabs.map(([k,n])=>`<button class="${k===t?'on':''}" onclick="go('${k}')">${n}</button>`).join('');
  ({day,cal,board,me:stats,teach})[t]()}
 function auth(){nav.innerHTML='';app.innerHTML=`<div class="card"><h2>Giriş</h2><input id="em" type="email" placeholder="E-poçt"><input id="pw" type="password" placeholder="Şifrə (ən azı 6 simvol)"><button onclick="login()">Daxil ol</button></div>
-<div class="card"><h2>Qeydiyyat</h2><input id="nk" maxlength="20" placeholder="Ləqəb (reytinqdə görünəcək)"><input id="fn" placeholder="Ad, soyad (yalnız müəllim görür)"><input id="em2" type="email" placeholder="E-poçt"><input id="pw2" type="password" placeholder="Şifrə"><label class="ck"><input id="ok" type="checkbox">Valideynimin razılığı var</label><button class="g" onclick="signup()">Qoşul</button></div>`}
+<div class="card"><h2>Qeydiyyat</h2><input id="nk" maxlength="20" placeholder="Ləqəb (reytinqdə görünəcək)"><input id="fn" placeholder="Ad, soyad (yalnız müəllim görür)"><input id="em2" type="email" placeholder="E-poçt"><input id="pw2" type="password" placeholder="Şifrə"></label><button class="g" onclick="signup()">Qoşul</button></div>`}
 async function login(){must(await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value}));start()}
-async function signup(){if(!$('ok').checked||!$('nk').value.trim())return alert('Ləqəb yazın və razılığı işarələyin');
+async function signup(){if(!$('nk').value.trim())return alert('Ləqəb yazın');
  must(await sb.auth.signUp({email:$('em2').value.trim(),password:$('pw2').value,options:{data:{nickname:$('nk').value.trim(),full_name:$('fn').value.trim()}}}));start()}
 async function out(){await sb.auth.signOut();me=null;tab='day';start()}
 
